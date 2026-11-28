@@ -191,7 +191,7 @@ self-healing-infrastructure/
 ### 1. Clone or navigate to the project
 
 ```bash
-cd /home/himanshu/DecodeLabs-Internship/self-healing-infrastructure
+cd /home/himanshu/ElevateLabs-Internship/self-healing-infrastructure
 ```
 
 ### 2. Create your environment file
@@ -463,6 +463,6 @@ docker exec recovery-webhook docker info
 
 ## Author
 
-**Himanshu Gohil** — DecodeLabs DevOps Internship 2026
+**Himanshu Gohil** — ElevateLabs DevOps Internship 2026
 
 GitHub: https://github.com/himanshugohil18

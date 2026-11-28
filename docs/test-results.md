@@ -1,5 +1,5 @@
 # Actual Test Results and Known Limitations
-**Self-Healing Infrastructure — DecodeLabs DevOps Internship 2026**
+**Self-Healing Infrastructure — ElevateLabs DevOps Internship 2026**
 **Test Date:** Saturday, 28 November 2026
 
 ---

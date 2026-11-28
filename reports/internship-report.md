@@ -1,7 +1,7 @@
 # Self-Healing Infrastructure with Prometheus, Alertmanager, Grafana, Ansible, Python, and Docker
 
 **Author:** Himanshu Gohil  
-**Organization:** DecodeLabs  
+**Organization:** ElevateLabs  
 **Internship Domain:** DevOps Engineering  
 **Date:** November 2026  
 
@@ -11,7 +11,7 @@
 
 Modern infrastructure demands high availability and rapid incident response. As systems scale, manual intervention during failures becomes a bottleneck — slow, error-prone, and unsustainable at scale. Site Reliability Engineering (SRE) addresses this through automation: encoding known recovery procedures so they execute without human action.
 
-This project was undertaken as part of the DecodeLabs DevOps Internship to demonstrate practical SRE automation skills by building a complete self-healing infrastructure system from scratch. The implementation monitors a containerized NGINX web application, detects failures through Prometheus alerting, routes alerts through Alertmanager to a custom Python recovery service, and executes Ansible automation to restore service availability — all running locally in Docker Compose.
+This project was undertaken as part of the ElevateLabs DevOps Internship to demonstrate practical SRE automation skills by building a complete self-healing infrastructure system from scratch. The implementation monitors a containerized NGINX web application, detects failures through Prometheus alerting, routes alerts through Alertmanager to a custom Python recovery service, and executes Ansible automation to restore service availability — all running locally in Docker Compose.
 
 ---
 
@@ -88,5 +88,5 @@ The internship deepened practical understanding of how monitoring, alerting, aut
 
 ---
 
-*Repository: DecodeLabs-Internship/self-healing-infrastructure*  
-*Internship Program: DecodeLabs DevOps Engineering, 2026*
+*Repository: ElevateLabs-Internship/self-healing-infrastructure*  
+*Internship Program: ElevateLabs DevOps Engineering, 2026*

@@ -26,7 +26,7 @@ doc = SimpleDocTemplate(
     bottomMargin=1.8 * cm,
     title="Self-Healing Infrastructure — Internship Report",
     author="Himanshu Gohil",
-    subject="DecodeLabs DevOps Internship 2026",
+    subject="ElevateLabs DevOps Internship 2026",
 )
 
 W, H = A4
@@ -124,7 +124,7 @@ header_data = [[
         "with Prometheus · Alertmanager · Grafana · Ansible · Python · Docker",
         SUBTITLE,
     ),
-    Paragraph("Himanshu Gohil  |  DecodeLabs DevOps Internship  |  November 2026", SUBTITLE),
+    Paragraph("Himanshu Gohil  |  ElevateLabs DevOps Internship  |  November 2026", SUBTITLE),
 ]]
 header_table = Table(header_data, colWidths=[W - 4 * cm])
 header_table.setStyle(TableStyle([
@@ -149,7 +149,7 @@ story.append(Paragraph(
     BODY,
 ))
 story.append(Paragraph(
-    "This project was undertaken as part of the DecodeLabs DevOps Internship to build a complete "
+    "This project was undertaken as part of the ElevateLabs DevOps Internship to build a complete "
     "self-healing infrastructure system: Prometheus detects NGINX container failures, Alertmanager routes "
     "the alert to a Python webhook service, which triggers Ansible automation to restart the container — "
     "all running locally inside Docker Compose, with no cloud spend.",
@@ -285,8 +285,8 @@ story.append(Paragraph(
 story.append(Spacer(1, 0.3 * cm))
 story.append(HRFlowable(width="100%", thickness=0.5, color=ACCENT_BLUE, spaceAfter=4))
 story.append(Paragraph(
-    "Repository: DecodeLabs-Internship/self-healing-infrastructure  ·  "
-    "DecodeLabs DevOps Engineering Internship, 2026",
+    "Repository: ElevateLabs-Internship/self-healing-infrastructure  ·  "
+    "ElevateLabs DevOps Engineering Internship, 2026",
     FOOTER,
 ))
 

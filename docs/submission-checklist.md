@@ -1,5 +1,5 @@
 # Final Submission Checklist
-**Self-Healing Infrastructure — DecodeLabs DevOps Internship 2026**
+**Self-Healing Infrastructure — ElevateLabs DevOps Internship 2026**
 **Verified:** Saturday, 28 November 2026
 
 ---
