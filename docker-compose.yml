@@ -1,0 +1,201 @@
+networks:
+  monitoring:
+    driver: bridge
+    name: shi-monitoring
+  app:
+    driver: bridge
+    name: shi-app
+
+volumes:
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  alertmanager_data:
+    driver: local
+
+services:
+
+  nginx:
+    build:
+      context: ./app/nginx
+      dockerfile: Dockerfile
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8088:80"
+    networks:
+      - monitoring
+      - app
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 128m
+    cpus: '0.25'
+    labels:
+      - "project=self-healing-infrastructure"
+      - "component=app"
+
+  prometheus:
+    image: prom/prometheus:v2.48.1
+    container_name: prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9091:9090"
+    networks:
+      - monitoring
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=7d'
+      - '--web.enable-lifecycle'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 512m
+    cpus: '0.5'
+    labels:
+      - "project=self-healing-infrastructure"
+      - "component=monitoring"
+
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: alertmanager
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9093:9093"
+    networks:
+      - monitoring
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--log.level=info'
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9093/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      - prometheus
+    mem_limit: 128m
+    cpus: '0.25'
+    labels:
+      - "project=self-healing-infrastructure"
+      - "component=alerting"
+
+  grafana:
+    image: grafana/grafana:10.2.3
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - monitoring
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin123}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_LOG_LEVEL=info
+      - GF_SERVER_ROOT_URL=http://localhost:3001
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      - prometheus
+    mem_limit: 256m
+    cpus: '0.5'
+    labels:
+      - "project=self-healing-infrastructure"
+      - "component=visualization"
+
+  node-exporter:
+    image: prom/node-exporter:v1.7.0
+    container_name: node-exporter
+    restart: unless-stopped
+    networks:
+      - monitoring
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|host|etc)($$|/)'
+    mem_limit: 128m
+    cpus: '0.1'
+    labels:
+      - "project=self-healing-infrastructure"
+      - "component=monitoring"
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.24.0
+    container_name: blackbox-exporter
+    restart: unless-stopped
+    networks:
+      - monitoring
+    mem_limit: 64m
+    cpus: '0.1'
+    labels:
+      - "project=self-healing-infrastructure"
+      - "component=monitoring"
+
+  recovery-webhook:
+    build:
+      context: ./recovery/webhook
+      dockerfile: Dockerfile
+    container_name: recovery-webhook
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5001:5001"
+    networks:
+      - monitoring
+    volumes:
+      - ./recovery/ansible:/ansible:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./logs:/app/logs
+    environment:
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:-change-me-in-production}
+      - COOLDOWN_SECONDS=${COOLDOWN_SECONDS:-300}
+      - ANSIBLE_PLAYBOOK_DIR=/ansible/playbooks
+      - ANSIBLE_INVENTORY=/ansible/inventory.ini
+      - ANSIBLE_CFG=/ansible/ansible.cfg
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    depends_on:
+      - prometheus
+    mem_limit: 256m
+    cpus: '0.5'
+    labels:
+      - "project=self-healing-infrastructure"
+      - "component=recovery"

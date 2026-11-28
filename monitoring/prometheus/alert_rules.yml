@@ -1,0 +1,59 @@
+groups:
+  - name: nginx_alerts
+    interval: 15s
+    rules:
+      - alert: NGINXDown
+        expr: probe_success{job="nginx"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          recovery: "true"
+        annotations:
+          summary: "NGINX is down"
+          description: "NGINX at {{ $labels.instance }} has been unavailable for more than 30 seconds."
+
+  - name: host_alerts
+    interval: 30s
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 2m
+        labels:
+          severity: warning
+          recovery: "false"
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value | printf \"%.1f\" }}% on {{ $labels.instance }}"
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 2m
+        labels:
+          severity: warning
+          recovery: "false"
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is {{ $value | printf \"%.1f\" }}% on {{ $labels.instance }}"
+
+      - alert: HighDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|devtmpfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|devtmpfs"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          recovery: "false"
+        annotations:
+          summary: "High disk usage on {{ $labels.instance }}"
+          description: "Disk usage is {{ $value | printf \"%.1f\" }}% on {{ $labels.instance }} at {{ $labels.mountpoint }}"
+
+  - name: target_alerts
+    interval: 30s
+    rules:
+      - alert: TargetUnavailable
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: warning
+          recovery: "false"
+        annotations:
+          summary: "Prometheus target is unavailable"
+          description: "Target {{ $labels.instance }} in job {{ $labels.job }} has been unavailable for more than 1 minute."

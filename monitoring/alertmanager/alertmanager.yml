@@ -1,0 +1,37 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname', 'severity']
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 5m
+  receiver: 'default-receiver'
+  routes:
+    - match:
+        alertname: NGINXDown
+      receiver: 'nginx-recovery-webhook'
+      group_wait: 5s
+      group_interval: 30s
+      repeat_interval: 5m
+
+receivers:
+  - name: 'default-receiver'
+    # Monitoring-only receiver; no automated action.
+    # Add email/Slack config here for production notifications.
+
+  - name: 'nginx-recovery-webhook'
+    webhook_configs:
+      - url: 'http://recovery-webhook:5001/webhook'
+        send_resolved: true
+        max_alerts: 1
+        http_config:
+          authorization:
+            credentials: 'change-me-in-production'
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'instance']

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Self-Healing Infrastructure Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #161b22 0%, #1c2128 100%);
+            border-bottom: 1px solid #30363d;
+            padding: 24px 40px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #238636, #2ea043);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+
+        header .subtitle {
+            font-size: 0.85rem;
+            color: #8b949e;
+            margin-top: 2px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 40px 24px;
+            flex: 1;
+        }
+
+        .status-banner {
+            background: #0d2818;
+            border: 1px solid #238636;
+            border-radius: 10px;
+            padding: 20px 28px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .status-dot {
+            width: 14px;
+            height: 14px;
+            background: #3fb950;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 10px #3fb950;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 6px #3fb950; }
+            50%       { box-shadow: 0 0 18px #3fb950; }
+        }
+
+        .status-text h2 {
+            font-size: 1.1rem;
+            color: #3fb950;
+            font-weight: 600;
+        }
+
+        .status-text p {
+            font-size: 0.85rem;
+            color: #8b949e;
+            margin-top: 3px;
+        }
+
+        .status-time {
+            margin-left: auto;
+            text-align: right;
+            font-size: 0.8rem;
+            color: #8b949e;
+        }
+
+        .status-time span {
+            display: block;
+            font-size: 0.75rem;
+            color: #6e7681;
+            margin-top: 2px;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #8b949e;
+            margin-bottom: 16px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 20px;
+            transition: border-color 0.2s, transform 0.15s;
+        }
+
+        .card:hover {
+            border-color: #58a6ff;
+            transform: translateY(-2px);
+        }
+
+        .card-icon {
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+        }
+
+        .card h3 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #f0f6fc;
+            margin-bottom: 6px;
+        }
+
+        .card p {
+            font-size: 0.8rem;
+            color: #8b949e;
+            line-height: 1.5;
+        }
+
+        .card .badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            background: #0d2818;
+            color: #3fb950;
+            border: 1px solid #238636;
+        }
+
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .link-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            text-decoration: none;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .link-card:hover {
+            border-color: #58a6ff;
+            background: #1c2128;
+        }
+
+        .link-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .link-icon.grafana     { background: #1a1a2e; border: 1px solid #f46800; }
+        .link-icon.prometheus  { background: #1a1a2e; border: 1px solid #e6522c; }
+        .link-icon.alertmanager { background: #1a1a2e; border: 1px solid #da3b20; }
+
+        .link-info h3 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+
+        .link-info p {
+            font-size: 0.78rem;
+            color: #8b949e;
+            margin-top: 2px;
+        }
+
+        .link-port {
+            margin-left: auto;
+            font-size: 0.75rem;
+            font-family: 'Courier New', monospace;
+            color: #58a6ff;
+            background: #1c2128;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+        }
+
+        .info-bar {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 16px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .info-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #6e7681;
+        }
+
+        .info-value {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #c9d1d9;
+            font-family: 'Courier New', monospace;
+        }
+
+        footer {
+            border-top: 1px solid #21262d;
+            padding: 20px 40px;
+            text-align: center;
+            font-size: 0.78rem;
+            color: #6e7681;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">⚙️</div>
+    <div>
+        <h1>Self-Healing Infrastructure</h1>
+        <div class="subtitle">Automated monitoring, alerting &amp; recovery platform</div>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- Status Banner -->
+    <div class="status-banner">
+        <div class="status-dot"></div>
+        <div class="status-text">
+            <h2>All Systems Operational</h2>
+            <p>Infrastructure is healthy. Self-healing mechanisms active.</p>
+        </div>
+        <div class="status-time">
+            <strong id="current-time">--:--:--</strong>
+            <span id="current-date">Loading…</span>
+        </div>
+    </div>
+
+    <!-- Monitoring Stack -->
+    <div class="section-title">Monitoring Stack</div>
+    <div class="grid">
+        <div class="card">
+            <div class="card-icon">📊</div>
+            <h3>Prometheus</h3>
+            <p>Metrics collection and time-series storage for infrastructure and application telemetry.</p>
+            <span class="badge">● Running</span>
+        </div>
+        <div class="card">
+            <div class="card-icon">🔔</div>
+            <h3>Alertmanager</h3>
+            <p>Alert routing, deduplication, grouping and notification dispatch to on-call channels.</p>
+            <span class="badge">● Running</span>
+        </div>
+        <div class="card">
+            <div class="card-icon">📈</div>
+            <h3>Grafana</h3>
+            <p>Visualization dashboards for real-time metrics, logs, and infrastructure health trends.</p>
+            <span class="badge">● Running</span>
+        </div>
+        <div class="card">
+            <div class="card-icon">🖥️</div>
+            <h3>Node Exporter</h3>
+            <p>Hardware and OS-level metrics exposed from each host node to Prometheus.</p>
+            <span class="badge">● Running</span>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="section-title">Dashboards &amp; Interfaces</div>
+    <div class="links-grid">
+        <a href="http://localhost:3000" class="link-card" target="_blank" rel="noopener">
+            <div class="link-icon grafana">📈</div>
+            <div class="link-info">
+                <h3>Grafana</h3>
+                <p>Metrics dashboards &amp; visualization</p>
+            </div>
+            <span class="link-port">:3000</span>
+        </a>
+        <a href="http://localhost:9090" class="link-card" target="_blank" rel="noopener">
+            <div class="link-icon prometheus">🔥</div>
+            <div class="link-info">
+                <h3>Prometheus</h3>
+                <p>Query metrics &amp; view targets</p>
+            </div>
+            <span class="link-port">:9090</span>
+        </a>
+        <a href="http://localhost:9093" class="link-card" target="_blank" rel="noopener">
+            <div class="link-icon alertmanager">🚨</div>
+            <div class="link-info">
+                <h3>Alertmanager</h3>
+                <p>Active alerts &amp; silences</p>
+            </div>
+            <span class="link-port">:9093</span>
+        </a>
+    </div>
+
+    <!-- System Info -->
+    <div class="section-title">Container Info</div>
+    <div class="info-bar">
+        <div class="info-item">
+            <span class="info-label">Container</span>
+            <span class="info-value">NGINX</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">Image</span>
+            <span class="info-value">nginx:1.25.3-alpine</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">Port</span>
+            <span class="info-value">80/tcp</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">Health Check</span>
+            <span class="info-value">/health</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">Status Page</span>
+            <span class="info-value">/nginx_status</span>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    Self-Healing Infrastructure Demo &mdash; Built with NGINX, Prometheus, Alertmanager &amp; Grafana
+</footer>
+
+<script>
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function updateClock() {
+        var now  = new Date();
+        var time = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+        var date = now.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+        document.getElementById('current-time').textContent = time;
+        document.getElementById('current-date').textContent = date;
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>

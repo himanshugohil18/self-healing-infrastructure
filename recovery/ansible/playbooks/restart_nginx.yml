@@ -1,0 +1,72 @@
+---
+- name: Restart NGINX Container
+  hosts: local
+  gather_facts: false
+  vars:
+    container_name: "{{ nginx_container_name | default('nginx') }}"
+    health_check_url: "http://nginx:80/health"
+    startup_wait: 10
+    health_retries: 5
+    health_delay: 5
+
+  tasks:
+    - name: Check Docker is accessible
+      command: docker info
+      register: docker_info
+      changed_when: false
+      failed_when: docker_info.rc != 0
+
+    - name: Check current container state
+      command: docker inspect -f "{{ '{{' }}.State.Status{{ '}}' }}" "{{ container_name }}"
+      register: container_status
+      changed_when: false
+      failed_when: false
+
+    - name: Display current container state
+      debug:
+        msg: "Container '{{ container_name }}' current state: {{ container_status.stdout | default('not found') }}"
+
+    - name: Fail if container not found
+      fail:
+        msg: "Container '{{ container_name }}' not found. Cannot proceed with restart."
+      when: container_status.rc != 0
+
+    - name: Restart NGINX container
+      command: docker restart "{{ container_name }}"
+      register: restart_result
+
+    - name: Wait for container to initialize
+      pause:
+        seconds: "{{ startup_wait }}"
+
+    - name: Verify container is running
+      command: docker inspect -f "{{ '{{' }}.State.Running{{ '}}' }}" "{{ container_name }}"
+      register: running_status
+      changed_when: false
+      retries: "{{ health_retries }}"
+      delay: "{{ health_delay }}"
+      until: running_status.stdout | trim == 'true'
+
+    - name: Check NGINX HTTP health endpoint
+      uri:
+        url: "{{ health_check_url }}"
+        method: GET
+        status_code: 200
+        timeout: 10
+      register: health_result
+      retries: "{{ health_retries }}"
+      delay: "{{ health_delay }}"
+      until: health_result.status == 200
+      ignore_errors: true
+
+    - name: Report recovery outcome
+      debug:
+        msg: >
+          NGINX Recovery {{ 'SUCCESSFUL' if (running_status.stdout | trim == 'true' and health_result.status | default(0) == 200) else 'PARTIAL' }}.
+          Container running: {{ running_status.stdout | trim == 'true' }}.
+          HTTP health status: {{ health_result.status | default('no response') }}.
+
+    - name: Fail task if container is not running after restart
+      fail:
+        msg: "NGINX container '{{ container_name }}' did not come back up after restart."
+      when: running_status.stdout | trim != 'true'
